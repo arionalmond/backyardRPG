@@ -1,0 +1,991 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap');
+
+  :root {
+    --c1: #2d4a1e; --c2: #4a7c34; --c3: #7ab648; --c4: #a8d464;
+    --c5: #f4e4a1; --c6: #e8c76a; --c7: #c9963a; --c8: #8b5e2a;
+    --c9: #5a3d1a; --c10: #3a2510; --bg: #1a1208; --bg2: #251a0a;
+    --bg3: #2f2010; --panel: #1e1508; --gold: #e8c76a;
+    --text: #f0e8c8; --muted: #a89060;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  #game {
+    font-family: 'Crimson Pro', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 600px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #3a2510;
+    user-select: none;
+  }
+
+  #header {
+    background: var(--bg2);
+    border-bottom: 2px solid var(--c7);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  #title-text {
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    flex-shrink: 0;
+  }
+
+  .stat-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg3); border: 1px solid var(--c8);
+    border-radius: 20px; padding: 3px 10px; font-size: 13px;
+  }
+  .stat-icon { font-size: 14px; }
+  .stat-val { color: var(--gold); font-weight: 600; }
+
+  #nav {
+    display: flex;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--c9);
+    overflow-x: auto;
+  }
+
+  .nav-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 8px 14px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { color: var(--text); }
+  .nav-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  #main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  #panel-left {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    min-width: 0;
+  }
+
+  #panel-right {
+    width: 200px;
+    border-left: 1px solid var(--c9);
+    background: var(--panel);
+    padding: 10px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .section-title {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--c9);
+    padding-bottom: 4px;
+  }
+
+  /* FARM GRID */
+  #farm-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .farm-plot {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    border: 1px solid var(--c9);
+    background: var(--bg3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    font-size: 22px;
+    padding: 4px;
+  }
+  .farm-plot:hover { border-color: var(--c7); background: var(--bg2); transform: scale(1.03); }
+  .farm-plot.planted { background: #1a2e0a; border-color: var(--c2); }
+  .farm-plot.ready { background: #1e3a0a; border-color: var(--c3); animation: pulse 1.5s infinite; }
+  .farm-plot.locked { opacity: 0.4; cursor: not-allowed; }
+
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(122,182,72,0); }
+    50% { box-shadow: 0 0 6px 2px rgba(122,182,72,0.4); }
+  }
+
+  .plot-label {
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 2px;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .plot-timer {
+    font-size: 9px;
+    color: var(--c3);
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+  }
+
+  /* SEED BUTTONS */
+  .seed-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .seed-btn {
+    background: var(--bg3);
+    border: 1px solid var(--c8);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 5px;
+    transition: all 0.15s;
+  }
+  .seed-btn:hover { border-color: var(--c6); background: var(--bg2); }
+  .seed-btn.selected { border-color: var(--gold); background: #2a1e05; }
+  .seed-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* SHOP / ITEMS */
+  .item-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .item-card {
+    background: var(--bg3);
+    border: 1px solid var(--c9);
+    border-radius: 6px;
+    padding: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .item-card:hover { border-color: var(--c7); }
+  .item-card-icon { font-size: 24px; margin-bottom: 4px; }
+  .item-card-name { font-size: 13px; font-weight: 600; }
+  .item-card-desc { font-size: 11px; color: var(--muted); margin: 2px 0; }
+  .item-card-price { font-size: 12px; color: var(--gold); }
+
+  /* EXPLORE */
+  .explore-zone {
+    background: var(--bg3);
+    border: 1px solid var(--c9);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .explore-zone:hover { border-color: var(--c7); }
+  .zone-icon { font-size: 32px; }
+  .zone-name { font-family: 'Cinzel', serif; font-size: 14px; color: var(--gold); }
+  .zone-desc { font-size: 12px; color: var(--muted); }
+  .zone-level { font-size: 11px; color: var(--c3); margin-top: 2px; }
+
+  /* QUESTS */
+  .quest-card {
+    background: var(--bg3);
+    border: 1px solid var(--c9);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .quest-title { font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold); margin-bottom: 4px; }
+  .quest-desc { font-size: 12px; color: var(--text); margin-bottom: 6px; }
+  .quest-progress { height: 6px; background: var(--bg2); border-radius: 3px; margin-bottom: 4px; overflow: hidden; }
+  .quest-fill { height: 100%; background: var(--c3); border-radius: 3px; transition: width 0.4s; }
+  .quest-reward { font-size: 11px; color: var(--gold); }
+  .quest-claim-btn {
+    margin-top: 6px;
+    background: var(--c7);
+    border: none;
+    border-radius: 4px;
+    color: var(--bg);
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .quest-claim-btn:hover { background: var(--gold); }
+
+  /* INVENTORY */
+  .inv-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--c10);
+    font-size: 13px;
+  }
+  .inv-icon { font-size: 16px; width: 20px; text-align: center; }
+  .inv-name { flex: 1; }
+  .inv-qty { color: var(--gold); font-weight: 600; }
+
+  /* LOG */
+  #log {
+    height: 80px;
+    overflow-y: auto;
+    border-top: 1px solid var(--c9);
+    background: var(--bg2);
+    padding: 6px 10px;
+  }
+  .log-line { font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .log-line.good { color: var(--c4); }
+  .log-line.gold { color: var(--gold); }
+
+  /* XP Bar */
+  #xp-bar-wrap {
+    background: var(--bg2);
+    border-radius: 3px;
+    height: 6px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  #xp-bar { height: 100%; background: var(--c6); border-radius: 3px; transition: width 0.5s; }
+
+  .mini-title {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  /* combat */
+  .combat-area {
+    background: var(--bg2);
+    border: 1px solid var(--c9);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .monster-icon { font-size: 48px; margin-bottom: 8px; animation: bob 2s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+  .hp-bar-wrap { background: var(--bg3); border-radius: 3px; height: 10px; margin: 6px auto; max-width: 180px; overflow: hidden; }
+  .hp-bar { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .monster-hp .hp-bar { background: #c93434; }
+  .player-hp .hp-bar { background: var(--c3); }
+  .combat-btn {
+    background: var(--c7); border: none; border-radius: 6px;
+    color: var(--bg); font-family: 'Cinzel', serif;
+    font-size: 13px; padding: 8px 20px; cursor: pointer; margin: 4px;
+  }
+  .combat-btn:hover { background: var(--gold); }
+  .combat-btn.flee { background: var(--c9); color: var(--text); }
+  .combat-btn.flee:hover { background: var(--c8); }
+
+  .dmg-flash { animation: dmgflash 0.3s; }
+  @keyframes dmgflash { 0%,100%{background:var(--bg2)} 50%{background:#4a1010} }
+
+  .notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--bg3);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--gold);
+    z-index: 999;
+    animation: slideIn 0.3s, slideOut 0.3s 1.7s forwards;
+  }
+  @keyframes slideIn { from{transform:translateX(60px);opacity:0} to{transform:none;opacity:1} }
+  @keyframes slideOut { to{transform:translateX(60px);opacity:0} }
+
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .action-btn {
+    background: var(--bg3); border: 1px solid var(--c8); border-radius: 6px;
+    color: var(--text); font-family: 'Cinzel', serif; font-size: 11px;
+    padding: 5px 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .action-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  #panel-right::-webkit-scrollbar, #panel-left::-webkit-scrollbar { width: 4px; }
+  #panel-right::-webkit-scrollbar-track, #panel-left::-webkit-scrollbar-track { background: var(--bg); }
+  #panel-right::-webkit-scrollbar-thumb, #panel-left::-webkit-scrollbar-thumb { background: var(--c9); border-radius: 2px; }
+</style>
+
+<div id="game">
+  <div id="header">
+    <span id="title-text">HARVEST RPG</span>
+    <div class="stat-pill"><span class="stat-icon">⚔</span><span id="stat-level">Lv 1</span></div>
+    <div class="stat-pill"><span class="stat-icon">💰</span><span class="stat-val" id="stat-gold">50g</span></div>
+    <div class="stat-pill"><span class="stat-icon">❤</span><span class="stat-val" id="stat-hp">20/20</span></div>
+    <div class="stat-pill"><span class="stat-icon">✨</span><span id="stat-xp">XP 0/30</span></div>
+  </div>
+
+  <div id="nav">
+    <button class="nav-btn active" onclick="showScreen('farm')">🌾 FARM</button>
+    <button class="nav-btn" onclick="showScreen('shop')">🏪 SHOP</button>
+    <button class="nav-btn" onclick="showScreen('explore')">🗺 EXPLORE</button>
+    <button class="nav-btn" onclick="showScreen('quests')">📜 QUESTS</button>
+    <button class="nav-btn" onclick="showScreen('craft')">⚗ CRAFT</button>
+  </div>
+
+  <div id="main">
+    <div id="panel-left">
+
+      <!-- FARM -->
+      <div id="screen-farm" class="screen active">
+        <div class="section-title">YOUR FARM</div>
+        <div style="margin-bottom:8px;font-size:12px;color:var(--muted)">Select a seed then click a plot to plant. Click a ready plot to harvest.</div>
+        <div class="seed-row" id="seed-selector"></div>
+        <div id="farm-grid"></div>
+        <div class="btn-row">
+          <button class="action-btn" onclick="harvestAll()">Harvest All Ready</button>
+          <button class="action-btn" onclick="plantAll()">Plant All Empty</button>
+        </div>
+      </div>
+
+      <!-- SHOP -->
+      <div id="screen-shop" class="screen">
+        <div class="section-title">MARKET</div>
+        <div style="margin-bottom:8px;font-size:12px;color:var(--muted)">Buy seeds and equipment. Sell crops from your inventory.</div>
+        <div style="margin-bottom:10px;">
+          <div class="mini-title">BUY SEEDS</div>
+          <div class="item-grid" id="shop-seeds"></div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <div class="mini-title">BUY EQUIPMENT</div>
+          <div class="item-grid" id="shop-equip"></div>
+        </div>
+        <div>
+          <div class="mini-title">SELL CROPS</div>
+          <div id="sell-panel"></div>
+        </div>
+      </div>
+
+      <!-- EXPLORE -->
+      <div id="screen-explore" class="screen">
+        <div class="section-title">EXPLORE</div>
+        <div id="explore-zones"></div>
+        <div id="combat-area" style="display:none">
+          <div class="section-title" style="margin-top:8px">COMBAT</div>
+          <div class="combat-area" id="combat-box">
+            <div class="monster-icon" id="monster-icon">👹</div>
+            <div style="font-family:'Cinzel',serif;font-size:14px;color:var(--gold)" id="monster-name">Goblin</div>
+            <div class="monster-hp hp-bar-wrap"><div class="hp-bar" id="monster-hp-bar" style="width:100%"></div></div>
+            <div style="font-size:11px;color:var(--muted)" id="monster-hp-text">20/20 HP</div>
+            <div style="height:12px;"></div>
+            <div style="font-size:12px;color:var(--text);margin-bottom:4px">Your HP</div>
+            <div class="player-hp hp-bar-wrap"><div class="hp-bar" id="player-hp-bar" style="width:100%"></div></div>
+            <div style="font-size:11px;color:var(--muted)" id="player-hp-text">20/20</div>
+            <div style="margin-top:10px;">
+              <button class="combat-btn" onclick="attackMonster()">⚔ Attack</button>
+              <button class="combat-btn" onclick="useHealItem()">🧪 Heal</button>
+              <button class="combat-btn flee" onclick="fleeCombat()">🏃 Flee</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUESTS -->
+      <div id="screen-quests" class="screen">
+        <div class="section-title">QUESTS</div>
+        <div id="quest-list"></div>
+      </div>
+
+      <!-- CRAFT -->
+      <div id="screen-craft" class="screen">
+        <div class="section-title">CRAFTING</div>
+        <div style="margin-bottom:8px;font-size:12px;color:var(--muted)">Combine resources to make powerful items.</div>
+        <div id="craft-list"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT SIDEBAR -->
+    <div id="panel-right">
+      <div class="mini-title">LEVEL <span id="right-level">1</span></div>
+      <div id="xp-bar-wrap"><div id="xp-bar" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px" id="right-xp">0 / 30 XP</div>
+      <div class="mini-title">INVENTORY</div>
+      <div id="inventory-list"></div>
+    </div>
+  </div>
+
+  <div id="log"></div>
+</div>
+
+<script>
+const G = {
+  gold: 50, xp: 0, level: 1, maxHp: 20, hp: 20,
+  xpTable: [0,30,80,160,280,450,680,980,1360,1830],
+  plots: Array(15).fill(null).map((_,i) => ({
+    state:'empty', crop:null, plantedAt:0, growTime:0,
+    locked: i >= 10
+  })),
+  inventory: {}, selectedSeed: null,
+  inCombat: false, monster: null,
+  quests: [
+    {id:'q1',title:'First Harvest',desc:'Harvest 5 crops',type:'harvest',goal:5,progress:0,reward:{gold:20,xp:15},done:false,claimed:false},
+    {id:'q2',title:'Market Day',desc:'Earn 200 gold total',type:'earn',goal:200,progress:50,reward:{gold:30,xp:25},done:false,claimed:false},
+    {id:'q3',title:'Monster Hunter',desc:'Defeat 3 monsters',type:'kill',goal:3,progress:0,reward:{gold:40,xp:35},done:false,claimed:false},
+    {id:'q4',title:'Green Thumb',desc:'Plant 10 crops',type:'plant',goal:10,progress:0,reward:{gold:15,xp:20},done:false,claimed:false},
+  ],
+  totalEarned: 50,
+  plantsPlanted: 0,
+  monstersKilled: 0,
+  harvestCount: 0,
+};
+
+const SEEDS = [
+  {id:'wheat',name:'Wheat',icon:'🌾',seedCost:5,sellVal:12,growTime:15,xp:3},
+  {id:'carrot',name:'Carrot',icon:'🥕',seedCost:8,sellVal:20,growTime:25,xp:5},
+  {id:'pumpkin',name:'Pumpkin',icon:'🎃',seedCost:15,sellVal:40,growTime:45,xp:10},
+  {id:'blueberry',name:'Blueberry',icon:'🫐',seedCost:20,sellVal:55,growTime:60,xp:14},
+  {id:'pepper',name:'Pepper',icon:'🌶',seedCost:12,sellVal:32,growTime:35,xp:8},
+];
+
+const EQUIP = [
+  {id:'potion',name:'Health Potion',icon:'🧪',cost:25,desc:'Restores 10 HP'},
+  {id:'plotunlock',name:'Unlock Plot',icon:'🌱',cost:80,desc:'Unlocks a new farm plot'},
+];
+
+const ZONES = [
+  {id:'meadow',name:'Meadow',icon:'🌿',desc:'A peaceful meadow with mild creatures',minLevel:1,monsters:[
+    {name:'Goblin',icon:'👺',hp:8,atk:2,xp:8,gold:5,drops:[{item:'herb',icon:'🌿',name:'Herb',chance:0.5}]},
+    {name:'Slime',icon:'🟢',hp:12,atk:1,xp:6,gold:3,drops:[]},
+  ]},
+  {id:'forest',name:'Dark Forest',icon:'🌲',desc:'Dangerous woods',minLevel:3,monsters:[
+    {name:'Wolf',icon:'🐺',hp:20,atk:5,xp:18,gold:10,drops:[{item:'fur',icon:'🪶',name:'Wolf Fur',chance:0.6}]},
+    {name:'Bandit',icon:'🗡',hp:18,atk:6,xp:20,gold:15,drops:[]},
+  ]},
+  {id:'cave',name:'Crystal Cave',icon:'💎',desc:'Glittering cave full of treasures',minLevel:5,monsters:[
+    {name:'Stone Golem',icon:'🪨',hp:35,atk:8,xp:35,gold:20,drops:[{item:'crystal',icon:'💎',name:'Crystal',chance:0.4}]},
+    {name:'Bat Swarm',icon:'🦇',hp:15,atk:4,xp:15,gold:8,drops:[]},
+  ]},
+];
+
+const RECIPES = [
+  {id:'r1',name:'Energy Tonic',icon:'⚡',desc:'Restore 20 HP',ingredients:{herb:2,wheat:3},result:{item:'energytonic',icon:'⚡',name:'Energy Tonic',hpRestore:20}},
+  {id:'r2',name:'Growth Powder',icon:'✨',desc:'Instant grow one crop (use from inventory)',ingredients:{herb:1,crystal:1},result:{item:'growthpowder',icon:'✨',name:'Growth Powder'}},
+];
+
+function log(msg, cls='') {
+  const d = document.getElementById('log');
+  const l = document.createElement('div');
+  l.className = 'log-line ' + cls;
+  l.textContent = '› ' + msg;
+  d.appendChild(l);
+  d.scrollTop = d.scrollHeight;
+  if (d.children.length > 40) d.removeChild(d.firstChild);
+}
+
+function notify(msg) {
+  const el = document.createElement('div');
+  el.className = 'notification';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2100);
+}
+
+function addItem(id, icon, name, qty=1) {
+  if (!G.inventory[id]) G.inventory[id] = {icon, name, qty: 0};
+  G.inventory[id].qty += qty;
+  renderInventory();
+}
+
+function removeItem(id, qty=1) {
+  if (!G.inventory[id] || G.inventory[id].qty < qty) return false;
+  G.inventory[id].qty -= qty;
+  if (G.inventory[id].qty <= 0) delete G.inventory[id];
+  renderInventory();
+  return true;
+}
+
+function hasItem(id, qty=1) {
+  return G.inventory[id] && G.inventory[id].qty >= qty;
+}
+
+function gainGold(amt) {
+  G.gold += amt;
+  G.totalEarned += amt;
+  updateQuestProgress('earn', G.totalEarned);
+  updateHUD();
+}
+
+function gainXP(amt) {
+  G.xp += amt;
+  while (G.level < 10 && G.xp >= G.xpTable[G.level]) {
+    G.level++;
+    G.maxHp += 5; G.hp = Math.min(G.hp + 5, G.maxHp);
+    notify('LEVEL UP! Now level ' + G.level);
+    log('You reached level ' + G.level + '!', 'gold');
+  }
+  updateHUD();
+}
+
+function updateHUD() {
+  document.getElementById('stat-gold').textContent = G.gold + 'g';
+  document.getElementById('stat-level').textContent = 'Lv ' + G.level;
+  document.getElementById('stat-hp').textContent = G.hp + '/' + G.maxHp;
+  const nextXP = G.xpTable[G.level] || G.xpTable[9];
+  document.getElementById('stat-xp').textContent = 'XP ' + G.xp + '/' + nextXP;
+  document.getElementById('right-level').textContent = G.level;
+  document.getElementById('right-xp').textContent = G.xp + ' / ' + nextXP;
+  const pct = Math.min(100, Math.round((G.xp / nextXP)*100));
+  document.getElementById('xp-bar').style.width = pct + '%';
+  document.getElementById('player-hp-text').textContent = G.hp + '/' + G.maxHp;
+  document.getElementById('player-hp-bar').style.width = Math.max(0,Math.round((G.hp/G.maxHp)*100)) + '%';
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if (name==='farm') renderFarm();
+  if (name==='shop') renderShop();
+  if (name==='explore') renderExplore();
+  if (name==='quests') renderQuests();
+  if (name==='craft') renderCraft();
+}
+
+// FARM
+function renderFarm() {
+  const grid = document.getElementById('farm-grid');
+  grid.innerHTML = '';
+  const now = Date.now();
+  G.plots.forEach((plot, i) => {
+    const div = document.createElement('div');
+    div.className = 'farm-plot';
+    if (plot.locked) div.classList.add('locked');
+    if (plot.state === 'planted') {
+      const remaining = Math.max(0, plot.growTime - (now - plot.plantedAt)/1000);
+      if (remaining <= 0) {
+        plot.state = 'ready';
+        div.classList.add('ready');
+        div.innerHTML = (plot.crop ? plot.crop.icon : '') + '<div class="plot-label">Ready!</div>';
+      } else {
+        div.classList.add('planted');
+        div.innerHTML = '🌱<div class="plot-label">' + plot.crop.name + '</div><div class="plot-timer">' + Math.ceil(remaining) + 's</div>';
+      }
+    } else if (plot.state === 'ready') {
+      div.classList.add('ready');
+      div.innerHTML = (plot.crop ? plot.crop.icon : '') + '<div class="plot-label">Ready!</div>';
+    } else if (plot.locked) {
+      div.innerHTML = '🔒<div class="plot-label">Locked</div>';
+    } else {
+      div.innerHTML = '🟫<div class="plot-label">Empty</div>';
+    }
+    div.onclick = () => clickPlot(i);
+    grid.appendChild(div);
+  });
+
+  const seedRow = document.getElementById('seed-selector');
+  seedRow.innerHTML = '';
+  SEEDS.forEach(s => {
+    const qty = G.inventory['seed_'+s.id] ? G.inventory['seed_'+s.id].qty : 0;
+    const btn = document.createElement('button');
+    btn.className = 'seed-btn' + (G.selectedSeed === s.id ? ' selected' : '') + (qty === 0 ? ' disabled' : '');
+    btn.innerHTML = s.icon + ' ' + s.name + ' <span style="color:var(--muted);font-size:11px">×' + qty + '</span>';
+    btn.onclick = () => { G.selectedSeed = G.selectedSeed === s.id ? null : s.id; renderFarm(); };
+    seedRow.appendChild(btn);
+  });
+}
+
+function clickPlot(i) {
+  const plot = G.plots[i];
+  if (plot.locked) { log('This plot is locked. Buy an unlock from the shop.'); return; }
+  if (plot.state === 'ready') { harvestPlot(i); return; }
+  if (plot.state === 'planted') { log('Crop is still growing...'); return; }
+  if (!G.selectedSeed) { log('Select a seed first!'); return; }
+  const seed = SEEDS.find(s => s.id === G.selectedSeed);
+  if (!hasItem('seed_'+seed.id)) { log('No ' + seed.name + ' seeds left!'); return; }
+  removeItem('seed_'+seed.id);
+  plot.state = 'planted';
+  plot.crop = seed;
+  plot.plantedAt = Date.now();
+  plot.growTime = seed.growTime;
+  G.plantsPlanted++;
+  updateQuestProgress('plant', G.plantsPlanted);
+  log('Planted ' + seed.name + ' — grows in ' + seed.growTime + 's', 'good');
+  renderFarm();
+}
+
+function harvestPlot(i) {
+  const plot = G.plots[i];
+  const crop = plot.crop;
+  plot.state = 'empty'; plot.crop = null;
+  addItem('crop_'+crop.id, crop.icon, crop.name);
+  gainXP(crop.xp);
+  G.harvestCount++;
+  updateQuestProgress('harvest', G.harvestCount);
+  log('Harvested ' + crop.name + '! +' + crop.xp + ' XP', 'good');
+  renderFarm();
+}
+
+function harvestAll() {
+  G.plots.forEach((p,i) => { if (p.state==='ready') harvestPlot(i); });
+}
+
+function plantAll() {
+  if (!G.selectedSeed) { log('Select a seed first!'); return; }
+  G.plots.forEach((p,i) => { if (p.state==='empty' && !p.locked) clickPlot(i); });
+}
+
+// SHOP
+function renderShop() {
+  const seedDiv = document.getElementById('shop-seeds');
+  seedDiv.innerHTML = '';
+  SEEDS.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    card.innerHTML = `<div class="item-card-icon">${s.icon}</div>
+      <div class="item-card-name">${s.name} Seeds</div>
+      <div class="item-card-desc">Grows in ${s.growTime}s • Sells for ${s.sellVal}g</div>
+      <div class="item-card-price">💰 ${s.seedCost}g each</div>`;
+    card.onclick = () => buySeed(s);
+    seedDiv.appendChild(card);
+  });
+
+  const eqDiv = document.getElementById('shop-equip');
+  eqDiv.innerHTML = '';
+  EQUIP.forEach(e => {
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    card.innerHTML = `<div class="item-card-icon">${e.icon}</div>
+      <div class="item-card-name">${e.name}</div>
+      <div class="item-card-desc">${e.desc}</div>
+      <div class="item-card-price">💰 ${e.cost}g</div>`;
+    card.onclick = () => buyEquip(e);
+    eqDiv.appendChild(card);
+  });
+
+  const sellDiv = document.getElementById('sell-panel');
+  sellDiv.innerHTML = '';
+  let hasCrops = false;
+  Object.entries(G.inventory).forEach(([id, info]) => {
+    if (!id.startsWith('crop_')) return;
+    hasCrops = true;
+    const cropId = id.replace('crop_','');
+    const seed = SEEDS.find(s => s.id === cropId);
+    if (!seed) return;
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--c10);font-size:13px';
+    row.innerHTML = `<span style="font-size:16px">${info.icon}</span>
+      <span style="flex:1">${info.name} ×${info.qty}</span>
+      <span style="color:var(--gold)">${seed.sellVal}g each</span>
+      <button class="action-btn" onclick="sellAll('${id}',${seed.sellVal})">Sell All</button>`;
+    sellDiv.appendChild(row);
+  });
+  if (!hasCrops) sellDiv.innerHTML = '<div style="font-size:12px;color:var(--muted)">No crops to sell. Go harvest!</div>';
+}
+
+function buySeed(s) {
+  if (G.gold < s.seedCost) { log('Not enough gold!'); return; }
+  G.gold -= s.seedCost;
+  addItem('seed_'+s.id, s.icon, s.name + ' Seed');
+  log('Bought ' + s.name + ' seed for ' + s.seedCost + 'g');
+  updateHUD();
+  renderShop();
+}
+
+function buyEquip(e) {
+  if (G.gold < e.cost) { log('Not enough gold!'); return; }
+  G.gold -= e.cost;
+  if (e.id === 'potion') {
+    addItem('potion', '🧪', 'Health Potion');
+    log('Bought Health Potion');
+  } else if (e.id === 'plotunlock') {
+    const locked = G.plots.findIndex(p => p.locked);
+    if (locked === -1) { G.gold += e.cost; log('All plots unlocked!'); return; }
+    G.plots[locked].locked = false;
+    log('Unlocked a new farm plot!', 'gold');
+    notify('New plot unlocked!');
+  }
+  updateHUD();
+  renderShop();
+}
+
+function sellAll(id, val) {
+  if (!G.inventory[id]) return;
+  const qty = G.inventory[id].qty;
+  const earned = qty * val;
+  delete G.inventory[id];
+  gainGold(earned);
+  log('Sold ' + qty + ' crops for ' + earned + 'g', 'gold');
+  renderInventory();
+  renderShop();
+}
+
+// EXPLORE
+function renderExplore() {
+  const div = document.getElementById('explore-zones');
+  div.innerHTML = '';
+  ZONES.forEach(z => {
+    const el = document.createElement('div');
+    el.className = 'explore-zone';
+    const locked = G.level < z.minLevel;
+    el.innerHTML = `<div class="zone-icon">${z.icon}</div>
+      <div>
+        <div class="zone-name">${z.name}${locked?' (locked)':''}</div>
+        <div class="zone-desc">${z.desc}</div>
+        <div class="zone-level">Requires level ${z.minLevel}</div>
+      </div>`;
+    if (!locked) el.onclick = () => startExplore(z);
+    else el.style.opacity = '0.5';
+    div.appendChild(el);
+  });
+}
+
+function startExplore(zone) {
+  if (G.inCombat) return;
+  const monster = {...zone.monsters[Math.floor(Math.random()*zone.monsters.length)]};
+  monster.maxHp = monster.hp;
+  G.monster = monster;
+  G.inCombat = true;
+  document.getElementById('combat-area').style.display = 'block';
+  document.getElementById('explore-zones').style.display = 'none';
+  document.getElementById('monster-icon').textContent = monster.icon;
+  document.getElementById('monster-name').textContent = monster.name;
+  updateCombatUI();
+  log('A wild ' + monster.name + ' appears!');
+}
+
+function updateCombatUI() {
+  const m = G.monster;
+  if (!m) return;
+  const mPct = Math.max(0,Math.round((m.hp/m.maxHp)*100));
+  const pPct = Math.max(0,Math.round((G.hp/G.maxHp)*100));
+  document.getElementById('monster-hp-bar').style.width = mPct + '%';
+  document.getElementById('monster-hp-text').textContent = m.hp + '/' + m.maxHp + ' HP';
+  updateHUD();
+}
+
+function attackMonster() {
+  if (!G.inCombat || !G.monster) return;
+  const atk = G.level + 2;
+  const dodge = Math.random() < 0.1;
+  G.monster.hp -= dodge ? 0 : atk;
+  if (dodge) log('Your attack missed!');
+  else log('You hit ' + G.monster.name + ' for ' + atk + ' damage');
+
+  const mAtk = G.monster.atk + Math.floor(Math.random()*3);
+  G.hp = Math.max(0, G.hp - mAtk);
+  log(G.monster.name + ' hits you for ' + mAtk);
+
+  const box = document.getElementById('combat-box');
+  box.classList.add('dmg-flash');
+  setTimeout(() => box.classList.remove('dmg-flash'), 300);
+
+  if (G.monster.hp <= 0) { winCombat(); return; }
+  if (G.hp <= 0) { loseCombat(); return; }
+  updateCombatUI();
+}
+
+function winCombat() {
+  const m = G.monster;
+  gainXP(m.xp);
+  gainGold(m.gold);
+  G.monstersKilled++;
+  updateQuestProgress('kill', G.monstersKilled);
+  log('You defeated ' + m.name + '! +' + m.gold + 'g +' + m.xp + 'XP', 'gold');
+  m.drops.forEach(d => {
+    if (Math.random() < d.chance) {
+      addItem(d.item, d.icon, d.name);
+      log('Found: ' + d.name + '!', 'good');
+    }
+  });
+  endCombat();
+}
+
+function loseCombat() {
+  log('You were defeated! Lost 10g and fled...');
+  G.gold = Math.max(0, G.gold - 10);
+  G.hp = Math.ceil(G.maxHp * 0.3);
+  updateHUD();
+  endCombat();
+}
+
+function fleeCombat() {
+  log('You fled from battle!');
+  endCombat();
+}
+
+function endCombat() {
+  G.inCombat = false; G.monster = null;
+  document.getElementById('combat-area').style.display = 'none';
+  document.getElementById('explore-zones').style.display = 'block';
+}
+
+function useHealItem() {
+  if (hasItem('potion')) {
+    removeItem('potion');
+    G.hp = Math.min(G.maxHp, G.hp + 10);
+    log('Used Health Potion, restored 10 HP', 'good');
+    updateCombatUI();
+  } else if (hasItem('energytonic')) {
+    removeItem('energytonic');
+    G.hp = Math.min(G.maxHp, G.hp + 20);
+    log('Used Energy Tonic, restored 20 HP', 'good');
+    updateCombatUI();
+  } else {
+    log('No healing items! Buy potions from the shop.');
+  }
+}
+
+// QUESTS
+function updateQuestProgress(type, val) {
+  G.quests.forEach(q => {
+    if (q.done || q.claimed) return;
+    if (q.type === type) {
+      q.progress = val;
+      if (q.progress >= q.goal) { q.done = true; log('Quest complete: ' + q.title + '!', 'gold'); notify('Quest Complete: ' + q.title); }
+    }
+  });
+  renderQuests();
+}
+
+function renderQuests() {
+  const div = document.getElementById('quest-list');
+  div.innerHTML = '';
+  G.quests.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'quest-card';
+    const prog = Math.min(q.goal, q.progress);
+    const pct = Math.round((prog/q.goal)*100);
+    card.innerHTML = `<div class="quest-title">${q.done?'✅ ':''} ${q.title}</div>
+      <div class="quest-desc">${q.desc}</div>
+      <div class="quest-progress"><div class="quest-fill" style="width:${pct}%"></div></div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:3px">${prog}/${q.goal}</div>
+      <div class="quest-reward">Reward: ${q.reward.gold}g + ${q.reward.xp} XP</div>`;
+    if (q.done && !q.claimed) {
+      const btn = document.createElement('button');
+      btn.className = 'quest-claim-btn';
+      btn.textContent = 'Claim Reward';
+      btn.onclick = () => claimQuest(q.id);
+      card.appendChild(btn);
+    } else if (q.claimed) {
+      card.innerHTML += '<div style="font-size:11px;color:var(--muted);margin-top:4px">Claimed</div>';
+    }
+    div.appendChild(card);
+  });
+}
+
+function claimQuest(id) {
+  const q = G.quests.find(q => q.id === id);
+  if (!q || q.claimed) return;
+  q.claimed = true;
+  gainGold(q.reward.gold);
+  gainXP(q.reward.xp);
+  log('Claimed quest reward: ' + q.reward.gold + 'g + ' + q.reward.xp + ' XP', 'gold');
+  renderQuests();
+}
+
+// CRAFT
+function renderCraft() {
+  const div = document.getElementById('craft-list');
+  div.innerHTML = '';
+  RECIPES.forEach(r => {
+    const canCraft = Object.entries(r.ingredients).every(([id,qty]) => hasItem(id,qty));
+    const card = document.createElement('div');
+    card.className = 'item-card';
+    card.style.marginBottom = '8px';
+    let ingText = Object.entries(r.ingredients).map(([id,qty]) => {
+      const have = G.inventory[id] ? G.inventory[id].qty : 0;
+      const icon = G.inventory[id] ? G.inventory[id].icon : '?';
+      return `${icon} ${qty} ${id} (have ${have})`;
+    }).join(' + ');
+    card.innerHTML = `<div class="item-card-icon">${r.icon}</div>
+      <div class="item-card-name">${r.name}</div>
+      <div class="item-card-desc">${r.desc}</div>
+      <div style="font-size:11px;color:var(--muted);margin:4px 0">${ingText}</div>`;
+    const btn = document.createElement('button');
+    btn.className = 'action-btn';
+    btn.textContent = canCraft ? 'Craft' : 'Missing materials';
+    btn.disabled = !canCraft;
+    btn.style.opacity = canCraft ? '1' : '0.5';
+    btn.onclick = () => doCraft(r);
+    card.appendChild(btn);
+    div.appendChild(card);
+  });
+}
+
+function doCraft(r) {
+  const canCraft = Object.entries(r.ingredients).every(([id,qty]) => hasItem(id,qty));
+  if (!canCraft) { log('Missing crafting materials!'); return; }
+  Object.entries(r.ingredients).forEach(([id,qty]) => removeItem(id,qty));
+  const res = r.result;
+  addItem(res.item, res.icon, res.name);
+  gainXP(15);
+  log('Crafted ' + res.name + '! +15 XP', 'good');
+  renderCraft();
+}
+
+// INVENTORY
+function renderInventory() {
+  const div = document.getElementById('inventory-list');
+  div.innerHTML = '';
+  const items = Object.entries(G.inventory);
+  if (items.length === 0) {
+    div.innerHTML = '<div style="font-size:11px;color:var(--muted)">Empty</div>';
+    return;
+  }
+  items.forEach(([id, info]) => {
+    const row = document.createElement('div');
+    row.className = 'inv-item';
+    row.innerHTML = `<span class="inv-icon">${info.icon}</span>
+      <span class="inv-name" style="font-size:12px">${info.name}</span>
+      <span class="inv-qty">×${info.qty}</span>`;
+    div.appendChild(row);
+  });
+}
+
+// Auto-tick farm
+setInterval(() => {
+  const farmActive = document.getElementById('screen-farm').classList.contains('active');
+  if (farmActive) renderFarm();
+  updateHUD();
+}, 2000);
+
+// Start with some seeds
+addItem('seed_wheat', '🌾', 'Wheat Seed', 5);
+addItem('seed_carrot', '🥕', 'Carrot Seed', 3);
+log('Welcome to Harvest RPG! Plant seeds, fight monsters, complete quests.', 'gold');
+log('You start with 5 Wheat seeds and 3 Carrot seeds.');
+updateHUD();
+renderFarm();
+renderInventory();
+renderQuests();
+</script>
